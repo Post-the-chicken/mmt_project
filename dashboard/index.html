@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Child Care</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f6f4;
+    }
+
+    .nav-active {
+      background-color: #e6f2ec;
+      color: #1f5f47;
+      font-weight: 600;
+    }
+
+    @media print {
+
+      header,
+      aside,
+      #child-switcher-bar,
+      button,
+      .no-print {
+        display: none !important;
+      }
+
+      body {
+        background: #fff !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="text-slate-800 antialiased">
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ PHỤ HUYNH -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-lg border p-7 space-y-5">
+      <div class="text-center">
+        <h1 class="text-2xl font-bold text-[#1b4d3e]">Child Care</h1>
+        <p class="text-xs text-slate-500 mt-1">Đăng nhập hoặc tạo tài khoản Phụ huynh (tối thiểu 10 ký tự)</p>
+      </div>
+      <div class="flex bg-slate-100 p-1 rounded-xl text-sm font-semibold">
+        <button id="tab-btn-login" onclick="setAuthMode('login')"
+          class="flex-1 py-2 rounded-lg bg-white text-[#1b4d3e] shadow-sm">Đăng nhập</button>
+        <button id="tab-btn-reg" onclick="setAuthMode('register')" class="flex-1 py-2 rounded-lg text-slate-500">Đăng
+          ký</button>
+      </div>
+      <div class="space-y-3">
+        <input id="auth-user" type="text" placeholder="Tên tài khoản"
+          class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+        <input id="auth-pass" type="password" placeholder="Mật khẩu (tối thiểu 10 ký tự)"
+          class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+        <input id="auth-totp" type="text" placeholder="Mã OTP 6 số "
+          class="w-full border rounded-xl px-4 py-2.5 text-sm" />
+        <button onclick="submitAuth()" id="auth-submit-btn"
+          class="w-full py-3 bg-[#1b4d3e] text-white font-semibold rounded-xl hover:bg-[#153e32]">Đăng nhập</button>
+        <p id="auth-error" class="text-xs text-rose-600 text-center hidden"></p>
+      </div>
+      <div class="text-center pt-2 border-t">
+        <a href="child.html" class="text-xs font-semibold text-[#1b4d3e] hover:underline">Bạn là trẻ em? Chuyển sang
+          giao diện Trẻ →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN CHÍNH -->
+  <div id="app-screen" class="hidden">
+    <header class="bg-[#1b4d3e] text-white sticky top-0 z-30 shadow-md">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold">Child Care</h1>
+          <p class="text-[11px] text-emerald-200 hidden sm:block">Kiểm soát máy cho trẻ</p>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="openAddChildModal()"
+            class="text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl font-semibold">+ Thêm
+            trẻ</button>
+          <a href="child.html" class="text-xs bg-[#13382d] px-3 py-1.5 rounded-xl font-medium hover:bg-black/30">Máy của
+            Trẻ</a>
+          <button onclick="logout()"
+            class="text-xs bg-rose-600/90 hover:bg-rose-700 px-3 py-1.5 rounded-xl font-semibold">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+    <!-- Thanh chuyển tab cho điện thoại -->
+    <nav
+      class="md:hidden bg-white border-b border-slate-200 px-2 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
+      <button onclick="switchTab('overview', this)" class="nav-btn nav-active shrink-0 px-3 py-1.5 rounded-xl">Tổng
+        quan</button>
+      <button onclick="switchTab('apps', this)"
+        class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-slate-600 bg-slate-100">Ứng dụng</button>
+      <button onclick="switchTab('reports', this)"
+        class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-slate-600 bg-slate-100">Báo cáo</button>
+      <button onclick="switchTab('requests', this)"
+        class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-slate-600 bg-slate-100">Yêu cầu</button>
+      <button onclick="switchTab('remote', this)"
+        class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-slate-600 bg-slate-100">Điều khiển</button>
+      <button onclick="switchTab('audit', this)"
+        class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-slate-600 bg-slate-100">Nhật ký</button>
+    </nav>
+
+
+    <div class="max-w-[1400px] mx-auto flex">
+      <aside class="w-60 bg-white border-r border-slate-200 min-h-[calc(100vh-64px)] p-4 hidden md:block">
+        <div class="flex items-center gap-3 mb-5">
+          <div
+            class="w-10 h-10 rounded-full bg-[#3a5a8c] text-white font-bold flex items-center justify-center text-sm">PH
+          </div>
+          <div>
+            <p id="sidebar-parent-name" class="font-semibold text-sm">Phụ huynh</p>
+            <p id="sidebar-2fa-status" class="text-xs text-slate-500">Chưa bật 2FA</p>
+          </div>
+        </div>
+        <nav class="space-y-1 text-sm">
+          <button onclick="switchTab('overview', this)"
+            class="nav-btn nav-active w-full text-left px-3 py-2.5 rounded-xl">Tổng quan</button>
+          <button onclick="switchTab('apps', this)"
+            class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100">Ứng dụng &amp;
+            Khung giờ</button>
+          <button onclick="switchTab('reports', this)"
+            class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100">Báo cáo</button>
+          <button onclick="switchTab('requests', this)"
+            class="nav-btn w-full flex justify-between items-center px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100">
+            <span>Yêu cầu</span>
+            <span id="req-badge"
+              class="hidden bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="switchTab('remote', this)"
+            class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100">Điều khiển từ
+            xa</button>
+          <button onclick="switchTab('audit', this)"
+            class="nav-btn w-full text-left px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100">Nhật ký &amp; Dữ
+            liệu</button>
+        </nav>
+      </aside>
+
+      <main class="flex-1 p-4 sm:p-6 space-y-5">
+        <div id="child-switcher-bar"
+          class="hidden flex flex-wrap items-center gap-2 bg-white p-3 rounded-2xl border shadow-sm">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Chọn trẻ:</span>
+          <div id="child-switcher-buttons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <section id="tab-overview" class="tab-content space-y-5">
+          <div id="no-child-banner"
+            class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center space-y-3">
+            <p class="font-bold text-amber-900">Chưa có trẻ nào được liên kết</p>
+            <p class="text-sm text-amber-800">Bấm nút <b>+ Thêm trẻ</b> ở góc trên để tạo mã ngẫu nhiên, sau đó nhập mã
+              đó ở giao diện trẻ em.</p>
+            <button onclick="openAddChildModal()"
+              class="px-5 py-2.5 bg-[#1b4d3e] text-white text-sm font-semibold rounded-xl">+ Thêm trẻ ngay</button>
+          </div>
+          <div id="overview-content" class="hidden space-y-5">
+            <h2 class="text-2xl font-bold">Tổng quan — <span id="child-name">...</span></h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white p-5 rounded-2xl border shadow-sm flex flex-col justify-between">
+                <div>
+                  <p class="text-xs text-slate-500 uppercase">Thời gian dùng máy hôm nay</p>
+                  <p id="stat-used" class="text-3xl font-bold text-[#1b4d3e] mt-2">0p / 0p</p>
+                  <p id="stat-bonus" class="text-xs text-emerald-700 mt-1 hidden"></p>
+                </div>
+                <button onclick="openQuotaModal('daily')"
+                  class="mt-3 w-fit px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#1b4d3e] text-xs font-semibold rounded-xl transition">
+                  ⏱ Chỉnh tổng thời gian
+                </button>
+              </div>
+              <div class="bg-white p-5 rounded-2xl border shadow-sm flex flex-col justify-between">
+                <div>
+                  <p class="text-xs text-slate-500 uppercase">Giải trí còn lại</p>
+                  <p id="stat-ent" class="text-3xl font-bold text-amber-600 mt-2">0p / 0p</p>
+                </div>
+                <button onclick="openQuotaModal('entertainment')"
+                  class="mt-3 w-fit px-3 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-semibold rounded-xl transition">
+                  ⏱ Chỉnh thời gian chơi
+                </button>
+              </div>
+              <div class="bg-white p-5 rounded-2xl border shadow-sm">
+                <p class="text-xs text-slate-500 uppercase">Yêu cầu chờ duyệt</p>
+                <p id="stat-req" class="text-3xl font-bold mt-2">0</p>
+              </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border shadow-sm h-72"><canvas id="weeklyChart"></canvas></div>
+          </div>
+        </section>
+
+        <section id="tab-apps" class="tab-content hidden space-y-4">
+          <h2 class="text-2xl font-bold">Ứng dụng &amp; Lọc web</h2>
+          <div id="rules-list" class="bg-white rounded-2xl border divide-y"></div>
+        </section>
+
+        <section id="tab-reports" class="tab-content hidden space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h2 class="text-2xl font-bold">Báo cáo minh bạch</h2>
+            <div class="flex gap-2 no-print">
+              <button type="button" id="csv-link" onclick="downloadCsv()"
+                class="px-4 py-2 bg-[#1b4d3e] text-white text-xs font-semibold rounded-xl">Xuất CSV</button>
+              <button onclick="window.print()"
+                class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-xl">Xuất PDF</button>
+            </div>
+          </div>
+          <div id="reports-box" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <section id="tab-requests" class="tab-content hidden space-y-4">
+          <h2 class="text-2xl font-bold">Yêu cầu từ con</h2>
+          <div id="requests-list" class="space-y-3"></div>
+        </section>
+
+        <section id="tab-remote" class="tab-content hidden space-y-4">
+          <h2 class="text-2xl font-bold">Điều khiển từ xa</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button onclick="sendCommand('lock_now')"
+              class="bg-rose-600 text-white p-5 rounded-2xl font-bold text-left">🔒 Khóa máy ngay</button>
+            <button onclick="sendCommand('add_15')"
+              class="bg-[#1b4d3e] text-white p-5 rounded-2xl font-bold text-left">⏱ +15 phút hôm nay</button>
+            <button onclick="sendCommand('unlock')" class="bg-white border p-5 rounded-2xl font-bold text-left">🔓 Mở
+              khóa</button>
+          </div>
+        </section>
+
+        <section id="tab-audit" class="tab-content hidden space-y-4">
+          <div class="flex justify-between items-center">
+            <h2 class="text-2xl font-bold">Nhật ký kiểm toán (NT5)</h2>
+            <button onclick="deleteAllData()"
+              class="px-4 py-2 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold">Xóa dữ
+              liệu trẻ đang chọn</button>
+          </div>
+          <div id="audit-list" class="bg-white rounded-2xl border divide-y text-sm"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL THÊM TRẺ -->
+  <div id="add-child-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-40">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl space-y-4 text-center">
+      <h3 class="font-bold text-lg text-[#1b4d3e]">Thêm trẻ vào gia đình</h3>
+      <p class="text-xs text-slate-500">Bấm nút bên dưới để tạo mã liên kết (có hạn 10 phút). Đưa mã này cho con nhập ở
+        mục <b>Thêm phụ huynh</b>.</p>
+      <button onclick="generateLinkCode()"
+        class="w-full py-2.5 bg-[#1b4d3e] text-white font-semibold rounded-xl text-sm">🎲 Tạo mã ngẫu nhiên</button>
+      <div id="generated-code-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+        <p class="text-xs text-emerald-700 mb-1">Mã ghép đôi của bạn:</p>
+        <p id="generated-code" class="text-2xl font-mono font-bold tracking-widest text-[#1b4d3e]"></p>
+      </div>
+      <button onclick="closeAddChildModal()"
+        class="w-full py-2 bg-slate-100 rounded-xl text-sm font-semibold text-slate-600">Đóng</button>
+    </div>
+  </div>
+
+  <!-- MODAL ĐIỀU CHỈNH THỜI GIAN -->
+  <div id="quota-modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-40">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl space-y-4 text-center">
+      <h3 id="quota-modal-title" class="font-bold text-lg text-[#1b4d3e]">Điều chỉnh thời gian</h3>
+      <p id="quota-modal-desc" class="text-xs text-slate-500"></p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="stepQuota(-5)"
+          class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold rounded-xl text-sm transition">-5p</button>
+        <input id="quota-input" type="number" min="0" max="600" value="60"
+          class="w-24 text-center border-2 border-slate-200 rounded-xl py-2 text-xl font-bold text-[#1b4d3e]" />
+        <button onclick="stepQuota(5)"
+          class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold rounded-xl text-sm transition">+5p</button>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeQuotaModal()"
+          class="flex-1 py-2.5 bg-slate-100 rounded-xl text-sm font-semibold text-slate-600">Hủy</button>
+        <button onclick="saveQuota()"
+          class="flex-1 py-2.5 bg-[#1b4d3e] hover:bg-[#153e32] text-white rounded-xl text-sm font-semibold">Lưu thay
+          đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getCookieVal(name) {
+      const m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+      return m ? decodeURIComponent(m[2]) : '';
+    }
+
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function getSessionToken() {
+      return localStorage.getItem('ogk_parent_token') || '';
+    }
+    function authHeaders(extra = {}) {
+      const csrf = getCookieVal("ogk_csrf");
+      if (csrf) extra = Object.assign({ "X-CSRF-Token": csrf }, extra);
+      const t = getSessionToken();
+      return Object.assign(t ? { 'Authorization': 'Bearer ' + t } : {}, extra);
+    }
+    async function apiFetch(url, options = {}) {
+      options.headers = authHeaders(options.headers || {});
+      options.credentials = 'same-origin';
+      const res = await fetch(url, options);
+      if (res.status === 401 && !url.includes('/auth/')) {
+        localStorage.removeItem('ogk_parent_token');
+        localStorage.removeItem('ogk_parent_id');
+      }
+      return res;
+    }
+    async function downloadCsv() {
+      if (!selectedChildId) return;
+      const r = await apiFetch(`/api/child/${selectedChildId}/reports/csv`);
+      if (!r.ok) { alert('Không thể tải CSV (' + r.status + ')'); return; }
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `bao_cao_tre_${selectedChildId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    async function pairDevice() {
+      if (!selectedChildId) return;
+      const d = await (await apiFetch('/api/parent/generate-code?child_id=' + selectedChildId, { method: 'POST' })).json();
+      const list = await (await apiFetch(`/api/child/${selectedChildId}/devices`)).json();
+      const box = document.getElementById('agent-token-box');
+      box.style.display = 'block';
+      box.innerHTML = `<p>Trên máy của con, chạy <code>python enroll.py ${esc(d.code)}</code> (mã hết hạn sau 10 phút).</p>` +
+        list.map(x => `<p>${esc(x.device_uid)} <button onclick="revokeDevice('${esc(x.device_uid)}')">Gỡ thiết bị</button></p>`).join('');
+    }
+    async function revokeDevice(uid) {
+      if (!confirm('Gỡ và thu hồi ' + uid + '?')) return;
+      await apiFetch(`/api/child/${selectedChildId}/devices/${uid}`, { method: 'DELETE' });
+      pairDevice();
+    }
+    async function issueAgentToken() {
+      if (!selectedChildId) return;
+      const r = await apiFetch(`/api/child/${selectedChildId}/device-token`, { method: 'POST' });
+      const d = await r.json();
+      if (!r.ok) { alert(d.detail || 'Lỗi cấp token'); return; }
+      const box = document.getElementById('agent-token-box');
+      if (box) {
+        box.style.display = 'block';
+        box.innerHTML = `<strong>OGK_DEVICE_ID:</strong> <code>${esc(d.device_uid)}</code><br><strong>OGK_AGENT_TOKEN:</strong> <code style="word-break:break-all">${esc(d.device_token)}</code>`;
+      } else {
+        prompt('OGK_AGENT_TOKEN (chỉ hiển thị 1 lần):', d.device_token);
+      }
+    }
+    async function addNewRule() {
+      if (!selectedChildId) return;
+      const catEl = document.getElementById('new-rule-cat');
+      const tgtEl = document.getElementById('new-rule-target');
+      const target = (tgtEl?.value || '').trim();
+      const category = catEl?.value || 'domain';
+      if (!target) { alert('Vui lòng nhập tên miền hoặc tên ứng dụng.'); return; }
+      const r = await apiFetch(`/api/child/${selectedChildId}/rules`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, target, allowed: false, group_name: 'Tùy chỉnh', sha256_hash: (document.getElementById('new-rule-sha256')?.value || '').trim() })
+      });
+      const d = await r.json();
+      if (!r.ok) { alert(d.detail || 'Không thể thêm luật chặn.'); return; }
+      if (tgtEl) tgtEl.value = '';
+      if (typeof loadRules === 'function') loadRules();
+      if (typeof loadAll === 'function') loadAll();
+    }
+
+
+    let authMode = 'login';
+    let parentId = localStorage.getItem('ogk_parent_id') || '';
+    let parentUser = localStorage.getItem('ogk_parent_user') || '';
+    let parent2FA = localStorage.getItem('ogk_parent_2fa') === 'true';
+    let childrenList = [];
+    let selectedChildId = null;
+    let currentDailyQuota = 120;
+    let currentEntQuota = 60;
+    let editingQuotaType = 'entertainment';
+    let chart;
+
+    function setAuthMode(m) {
+      authMode = m;
+      document.getElementById('auth-submit-btn').innerText = m === 'register' ? 'Tạo tài khoản' : 'Đăng nhập';
+      document.getElementById('auth-totp').classList.toggle('hidden', m === 'register');
+      document.getElementById('tab-btn-login').className = m === 'login' ? 'flex-1 py-2 rounded-lg bg-white text-[#1b4d3e] shadow-sm' : 'flex-1 py-2 rounded-lg text-slate-500';
+      document.getElementById('tab-btn-reg').className = m === 'register' ? 'flex-1 py-2 rounded-lg bg-white text-[#1b4d3e] shadow-sm' : 'flex-1 py-2 rounded-lg text-slate-500';
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    async function submitAuth() {
+      const username = document.getElementById('auth-user').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const totp_code = document.getElementById('auth-totp').value.trim() || null;
+      const url = authMode === 'register' ? '/api/auth/parent/register' : '/api/auth/parent/login-cookie';
+      const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password, totp_code }) });
+      const d = await res.json();
+      if (!res.ok) {
+        const err = document.getElementById('auth-error');
+        err.innerText = d.detail || 'Đăng nhập thất bại.';
+        err.classList.remove('hidden');
+        return;
+      }
+      if (authMode === 'register') {
+        await apiFetch('/api/auth/parent/login-cookie', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+      }
+      parentId = String(d.parent_id);
+      parentUser = d.username;
+      parent2FA = !!d.totp_enabled;
+      localStorage.setItem('ogk_parent_id', parentId);
+      localStorage.setItem('ogk_parent_user', parentUser);
+      localStorage.setItem('ogk_parent_2fa', String(parent2FA));
+      // Phiên đăng nhập được lưu bằng cookie HttpOnly (ogk_session) + CSRF cookie (ogk_csrf).
+      enterApp();
+    }
+
+    async function logout() {
+      document.getElementById('adv-box').hidden = true;
+      try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (e) { }
+      localStorage.removeItem('ogk_parent_token');
+      localStorage.removeItem('ogk_parent_id');
+      localStorage.removeItem('ogk_parent_user');
+      localStorage.removeItem('ogk_parent_2fa');
+      parentId = '';
+      selectedChildId = null;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    async function enterApp() {
+      document.getElementById('adv-box').hidden = false;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('sidebar-parent-name').innerText = parentUser;
+      document.getElementById('sidebar-2fa-status').innerText = parent2FA ? 'Đã bật 2FA' : 'Chưa bật 2FA';
+      await loadChildren();
+      if (typeof loadSchedule7x48 === 'function') await loadSchedule7x48();
+    }
+
+    async function loadChildren() {
+      const res = await apiFetch(`/api/parent/children`);
+      if (!res.ok) return logout();
+      childrenList = await res.json();
+      const bar = document.getElementById('child-switcher-bar');
+      const btns = document.getElementById('child-switcher-buttons');
+      if (!childrenList.length) {
+        bar.classList.add('hidden');
+        document.getElementById('no-child-banner').classList.remove('hidden');
+        document.getElementById('overview-content').classList.add('hidden');
+        updateBadge(0);
+        return;
+      }
+      bar.classList.remove('hidden');
+      if (!selectedChildId || !childrenList.some(c => c.id === selectedChildId)) {
+        selectedChildId = childrenList[0].id;
+      }
+      btns.innerHTML = childrenList.map(c => `
+        <button onclick="selectChild(${c.id})" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${c.id === selectedChildId ? 'bg-[#1b4d3e] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+          ${esc(c.name)} ${c.pending_requests > 0 ? `<span class="ml-1 bg-red-500 text-white px-1.5 rounded-full">${c.pending_requests}</span>` : ''}
+        </button>`).join('');
+      await loadOverview();
+    }
+
+    async function selectChild(id) { selectedChildId = id; await loadChildren(); if (typeof loadSchedule7x48 === 'function') await loadSchedule7x48(); }
+
+    function updateBadge(count) {
+      const badge = document.getElementById('req-badge');
+      badge.innerText = count;
+      badge.classList.toggle('hidden', count <= 0);
+    }
+
+    async function loadOverview() {
+      if (!selectedChildId) return;
+      const d = await (await apiFetch(`/api/child/${selectedChildId}/overview`)).json();
+      currentDailyQuota = d.child.daily_quota_min;
+      currentEntQuota = d.child.entertainment_quota_min;
+      document.getElementById('sidebar-2fa-status').innerText = d.child.parent_2fa ? 'Đã bật 2FA' : 'Chưa bật 2FA';
+
+      document.getElementById('no-child-banner').classList.add('hidden');
+      document.getElementById('overview-content').classList.remove('hidden');
+      document.getElementById('child-name').innerText = d.child.name;
+      document.getElementById('stat-used').innerText = `${d.child.used_today_min}p / ${d.child.effective_daily_quota_min}p`;
+      const bonusEl = document.getElementById('stat-bonus');
+      if (d.child.bonus_today_min > 0) {
+        bonusEl.innerText = `(+${d.child.bonus_today_min}p thưởng riêng hôm nay)`;
+        bonusEl.classList.remove('hidden');
+      } else {
+        bonusEl.classList.add('hidden');
+      }
+      const rem = Math.max(0, d.child.effective_entertainment_quota_min - d.child.entertainment_used_min);
+      document.getElementById('stat-ent').innerText = `${rem}p / ${d.child.effective_entertainment_quota_min}p`;
+      document.getElementById('stat-req').innerText = d.pending_requests;
+      document.getElementById('csv-link').href = `/api/child/${selectedChildId}/reports/csv`;
+      updateBadge(d.pending_requests);
+
+      const ctx = document.getElementById('weeklyChart').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'Hôm qua', 'Hôm nay'], datasets: [{ data: d.weekly_minutes, backgroundColor: '#1b4d3e', borderRadius: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function openAddChildModal() { document.getElementById('add-child-modal').classList.remove('hidden'); document.getElementById('add-child-modal').classList.add('flex'); }
+    function closeAddChildModal() { document.getElementById('add-child-modal').classList.add('hidden'); document.getElementById('add-child-modal').classList.remove('flex'); loadChildren(); }
+    async function generateLinkCode() {
+      const d = await (await apiFetch(`/api/parent/generate-code`, { method: 'POST' })).json();
+      document.getElementById('generated-code').innerText = d.code;
+      document.getElementById('generated-code-box').classList.remove('hidden');
+    }
+
+    function openQuotaModal(type) {
+      if (!selectedChildId) return;
+      editingQuotaType = type;
+      const childName = document.getElementById('child-name').innerText;
+      document.getElementById('quota-modal-title').innerText = type === 'daily' ? 'Chỉnh tổng thời gian dùng máy' : 'Chỉnh thời gian chơi (Giải trí)';
+      document.getElementById('quota-modal-desc').innerHTML = `Đặt hạn mức mỗi ngày (phút) cho <b>${esc(childName)}</b>.`;
+      document.getElementById('quota-input').value = type === 'daily' ? currentDailyQuota : currentEntQuota;
+      document.getElementById('quota-modal').classList.remove('hidden');
+      document.getElementById('quota-modal').classList.add('flex');
+    }
+    function closeQuotaModal() { document.getElementById('quota-modal').classList.add('hidden'); document.getElementById('quota-modal').classList.remove('flex'); }
+    function stepQuota(delta) {
+      const input = document.getElementById('quota-input');
+      input.value = Math.max(0, parseInt(input.value || 0, 10) + delta);
+    }
+    async function saveQuota() {
+      if (!selectedChildId) return;
+      const val = Math.max(0, parseInt(document.getElementById('quota-input').value || 0, 10));
+      const body = editingQuotaType === 'daily' ? { daily_quota_min: val } : { entertainment_quota_min: val };
+      const res = await apiFetch(`/api/child/${selectedChildId}/quota`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (res.ok) { closeQuotaModal(); await loadOverview(); }
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + id).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active'));
+      if (btn) btn.classList.add('nav-active');
+      if (id === 'apps') loadRules();
+      if (id === 'requests') loadRequests();
+      if (id === 'reports') loadReports();
+      if (id === 'audit') loadAudit();
+    }
+
+    async function loadRules() {
+      if (!selectedChildId) return;
+      const rows = await (await apiFetch(`/api/child/${selectedChildId}/rules`)).json();
+      document.getElementById('rules-list').innerHTML = rows.length ? rows.map(r => `<div class="p-4 flex justify-between"><span>${esc(r.target)} <small class="text-slate-400">(${r.category})</small></span><button onclick="toggleRule(${r.id},${!r.allowed})" class="px-3 py-1 rounded-full text-xs font-semibold ${r.allowed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${r.allowed ? 'Đang mở' : 'Đang chặn'}</button></div>`).join('') : '<p class="p-4 text-sm text-slate-500">Chưa có quy tắc nào.</p>';
+    }
+    async function toggleRule(id, allowed) {
+      await apiFetch(`/api/rules/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed }) });
+      loadRules();
+    }
+    async function loadRequests() {
+      if (!selectedChildId) return;
+      const rows = await (await apiFetch(`/api/child/${selectedChildId}/requests`)).json();
+      document.getElementById('requests-list').innerHTML = rows.map(r => `
+        <div class="bg-white p-4 rounded-2xl border flex justify-between items-center gap-3">
+          <div><p class="font-bold text-sm">${r.type === 'more_time' ? 'Xin thêm ' + r.minutes + ' phút' : 'Báo chặn nhầm'}</p><p class="text-sm text-slate-600 italic">"${esc(r.reason)}"</p></div>
+          <div class="flex gap-2">
+            ${r.status === 'pending' ? `<button onclick="decideReq(${r.id},'approved')" class="px-3 py-1.5 bg-[#1b4d3e] text-white text-xs rounded-xl">Duyệt</button><button onclick="decideReq(${r.id},'rejected')" class="px-3 py-1.5 bg-slate-200 text-xs rounded-xl">Từ chối</button>` : `<span class="px-3 py-1 rounded-full text-xs font-semibold ${r.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${r.status === 'approved' ? 'Đã duyệt' : 'Đã từ chối'}</span>`}
+          </div>
+        </div>`).join('') || '<p class="text-sm text-slate-500">Chưa có yêu cầu nào.</p>';
+    }
+    async function decideReq(id, status) {
+      await apiFetch(`/api/requests/${id}/decide`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, parent_note: prompt('Lời nhắn cho con (có thể để trống):') || '' }) });
+      await loadRequests(); await loadChildren();
+    }
+    async function loadReports() {
+      if (!selectedChildId) return;
+      const d = await (await apiFetch(`/api/child/${selectedChildId}/reports`)).json();
+      document.getElementById('reports-box').innerHTML = `
+        <div class="bg-white p-5 rounded-2xl border"><h3 class="font-bold mb-2">Top 10 Ứng dụng</h3>${d.top_apps.map(a => `<div class="flex justify-between text-sm py-0.5"><span>${esc(a.name)}</span><b>${a.minutes}p</b></div>`).join('') || '<p class="text-xs text-slate-400">Chưa có dữ liệu</p>'}</div>
+        <div class="bg-white p-5 rounded-2xl border"><h3 class="font-bold mb-2">Top 10 Tên miền (SLD)</h3>${d.top_domains.map(x => `<div class="flex justify-between text-sm py-0.5"><span class="font-mono text-xs">${esc(x.domain)}</span><b>${x.hits} lần</b></div>`).join('') || '<p class="text-xs text-slate-400">Chưa có dữ liệu</p>'}<p class="text-xs text-rose-600 mt-3">Tổng lượt bị chặn: <b>${d.blocked_count}</b></p></div>`;
+    }
+    async function loadAudit() {
+      const rows = await (await apiFetch(`/api/audit?child_id=${selectedChildId || ''}`)).json();
+      document.getElementById('audit-list').innerHTML = rows.map(a => `
+        <div class="p-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+          <div><b>${esc(a.actor)}:</b> ${esc(a.action)}</div>
+          <div class="text-xs text-slate-400">${a.ts ? a.ts.slice(0, 19).replace('T', ' ') : ''} • IP: ${a.ip_address}</div>
+        </div>`).join('') || '<p class="p-4 text-slate-400">Chưa có nhật ký.</p>';
+    }
+    async function sendCommand(command) {
+      if (!selectedChildId) return;
+      await apiFetch('/api/commands', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ child_id: selectedChildId, command }) });
+      alert('Đã gửi lệnh: ' + command);
+      loadOverview();
+    }
+    async function deleteAllData() {
+      if (!selectedChildId || !confirm('Xóa toàn bộ dữ liệu hoạt động và yêu cầu của trẻ đang chọn? (Nhật ký kiểm toán vẫn được giữ lại theo NT5.)')) return;
+      await apiFetch(`/api/child/${selectedChildId}/data`, { method: 'DELETE' });
+      loadOverview(); loadAudit();
+    }
+
+    if (parentId) enterApp();
+  </script>
+
+  <!-- Bổ sung điều khiển: Hạn mức cuối tuần, Thêm luật chặn, Cấp token cho Agent -->
+  <div id="adv-box" hidden
+    style="max-width:1100px;margin:16px auto;padding:16px;background:#fff;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.06);font-family:sans-serif">
+    <h3 style="margin-top:0;color:#1b4d3e">Tác vụ nâng cao</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px">
+      <label>Hạn mức cuối tuần (phút): <input id="weekend-quota-input" type="number" min="0" value="150"
+          style="width:80px;padding:4px"></label>
+      <button type="button"
+        onclick="(async()=>{if(!selectedChildId)return;const v=parseInt(document.getElementById('weekend-quota-input').value||'150',10);const r=await apiFetch('/api/child/'+selectedChildId+'/quota',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({weekend_quota_min:v})});alert(r.ok?'Đã lưu hạn mức cuối tuần: '+v+' phút':'Lỗi lưu hạn mức');})()">Lưu
+        hạn mức cuối tuần</button>
+      <button type="button" onclick="downloadCsv()">Tải báo cáo CSV</button>
+      <button type="button" onclick="pairDevice()">Ghép máy / quản lý thiết bị</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <select id="new-rule-cat" style="padding:4px">
+        <option value="domain">Tên miền</option>
+        <option value="app">Ứng dụng</option>
+      </select>
+      <input id="new-rule-target" type="text" placeholder="Ví dụ: roblox.com hoặc game.exe"
+        style="padding:4px;min-width:220px">
+      <input id="new-rule-sha256" type="text" placeholder="SHA-256 (tùy chọn cho app)"
+        style="padding:4px;min-width:200px">
+      <button type="button" onclick="addNewRule()">+ Thêm luật chặn</button>
+    </div>
+    <div id="agent-token-box"
+      style="display:none;margin-top:12px;padding:10px;background:#eef7f3;border-radius:8px;font-size:13px"></div>
+
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0">
+      <h4 style="margin:0 0 8px 0;color:#1b4d3e">Lịch 7×48 (bấm từng ô 30 phút: xanh = cho phép, xám = khóa)</h4>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <button type="button" onclick="loadSchedule7x48()">Tải lịch hiện tại</button>
+        <button type="button" onclick="saveSchedule7x48()">Lưu lịch 7×48</button>
+      </div>
+      <div id="sched-grid-wrap" style="overflow-x:auto"></div>
+    </div>
+    <script>
+      let _schedGrid = Array.from({ length: 7 }, () => Array.from({ length: 48 }, (_, i) => (i >= 14 && i < 43) ? 1 : 0));
+      const _dayNames = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+      function renderSchedule7x48() {
+        const wrap = document.getElementById('sched-grid-wrap');
+        if (!wrap) return;
+        let html = '<table style="border-collapse:collapse;font-size:10px"><tr><th></th>';
+        for (let s = 0; s < 48; s++) html += `<th style="padding:1px">${s % 2 === 0 ? s / 2 : ''}</th>`;
+        html += '</tr>';
+        for (let d = 0; d < 7; d++) {
+          html += `<tr><td style="padding:2px 4px;font-weight:bold">${_dayNames[d]}</td>`;
+          for (let s = 0; s < 48; s++) {
+            const on = _schedGrid[d][s] === 1;
+            html += `<td onclick="_schedGrid[${d}][${s}]=_schedGrid[${d}][${s}]?0:1;renderSchedule7x48()" title="${_dayNames[d]} ${Math.floor(s / 2)}:${s % 2 ? '30' : '00'}" style="width:14px;height:14px;border:1px solid #cbd5e1;cursor:pointer;background:${on ? '#1b4d3e' : '#e2e8f0'}"></td>`;
+          }
+          html += '</tr>';
+        }
+        html += '</table>';
+        wrap.innerHTML = html;
+      }
+      async function loadSchedule7x48() {
+        if (!selectedChildId) return;
+        const r = await apiFetch('/api/child/' + selectedChildId + '/schedule');
+        if (r.ok) { const d = await r.json(); if (Array.isArray(d.schedule_7x48) && d.schedule_7x48.length === 7) { _schedGrid = d.schedule_7x48; renderSchedule7x48(); } }
+      }
+      async function saveSchedule7x48() {
+        if (!selectedChildId) return;
+        const r = await apiFetch('/api/child/' + selectedChildId + '/schedule', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schedule_7x48: _schedGrid }) });
+        alert(r.ok ? 'Đã lưu lịch 7×48' : 'Lỗi lưu lịch');
+      }
+      renderSchedule7x48();
+    </script>
+  </div>
+
+</body>
+
+</html>

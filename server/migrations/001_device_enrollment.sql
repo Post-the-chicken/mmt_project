@@ -1,0 +1,6 @@
+ALTER TABLE devices ADD COLUMN used_today_min INTEGER DEFAULT 0;
+ALTER TABLE devices ADD COLUMN ent_used_min INTEGER DEFAULT 0;
+ALTER TABLE devices ADD COLUMN used_date VARCHAR(16) DEFAULT '';
+ALTER TABLE devices ADD COLUMN refresh_hash VARCHAR(128);
+ALTER TABLE devices ADD COLUMN fingerprint VARCHAR(64) DEFAULT '';
+ALTER TABLE enrollment_codes ADD COLUMN child_id INTEGER;
